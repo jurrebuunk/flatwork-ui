@@ -58,6 +58,7 @@ in
 
     xdg.configFile."flatwork/niri.kdl".source = pkgs.callPackage ./niri.nix {
       inherit theme;
+      inherit (cfg) outputs;
       inherit (cfg.niri) extraBinds extraConfig;
       shellCommand = "${desktop.shell}/bin/flatwork-shell";
       lockCommand = "${desktop.lock}/bin/flatwork-lock";

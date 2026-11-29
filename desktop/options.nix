@@ -9,6 +9,18 @@
     description = "Application names (prefix match) listed first in the launcher, in order. Only installed applications appear.";
   };
 
+  outputs = lib.mkOption {
+    type = lib.types.attrsOf (lib.types.submodule {
+      options.scale = lib.mkOption {
+        type = lib.types.numbers.positive;
+        description = "Output scale; fractional values such as 1.25 or 1.5 are supported.";
+      };
+    });
+    default = { };
+    example = { "eDP-1".scale = 1.5; };
+    description = "Per-output settings by connector name. eDP-1 defaults to the theme's display scale.";
+  };
+
   autoLock.timeout = lib.mkOption {
     type = lib.types.ints.positive;
     default = 300;

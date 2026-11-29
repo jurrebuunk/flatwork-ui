@@ -81,7 +81,7 @@ in
       users.${cfg.user} = {
         imports = [ ./home.nix ];
         flatwork.theme = config.flatwork.theme;
-        flatwork.desktop = { inherit (cfg) launcher autoLock niri; };
+        flatwork.desktop = { inherit (cfg) launcher outputs autoLock niri; };
         home.username = cfg.user;
         home.homeDirectory = config.users.users.${cfg.user}.home;
       };

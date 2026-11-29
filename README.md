@@ -83,6 +83,7 @@ The module imports Home Manager's NixOS module and configures the user through i
 | `flatwork.desktop.user` | | Existing normal user that is logged in. |
 | `flatwork.theme` | `"hue-gradient-design"` | Theme name, or a desktop token attrset. Needs desktop support. |
 | `flatwork.desktop.launcher.favorites` | Firefox, Thunar, VS Code, ... | Applications listed first in the launcher. |
+| `flatwork.desktop.outputs` | `{ }` | Per-output scale, e.g. `{ "eDP-1".scale = 1.5; }`. `eDP-1` defaults to the theme's scale. |
 | `flatwork.desktop.autoLock.timeout` | `300` | Seconds of inactivity before locking. |
 | `flatwork.desktop.niri.extraBinds` | `""` | Extra lines inside niri's `binds` block. |
 | `flatwork.desktop.niri.extraConfig` | `""` | Extra top-level niri configuration (outputs, window rules, ...). |

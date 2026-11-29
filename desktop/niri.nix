@@ -1,8 +1,13 @@
-{ pkgs, theme, shellCommand, lockCommand, startupCommand, extraBinds ? "", extraConfig ? "" }:
+{ pkgs, theme, shellCommand, lockCommand, startupCommand, outputs ? { }, extraBinds ? "", extraConfig ? "" }:
 
 let
   c = theme.colors;
   gap = theme.layout.spacing.md + 3;
+  # The theme's scale applies to the laptop panel unless the machine sets it.
+  allOutputs = { "eDP-1" = { scale = theme.display.scale; }; } // outputs;
+  outputBlocks = pkgs.lib.concatStringsSep "\n" (pkgs.lib.mapAttrsToList (name: output:
+    ''output "${name}" { scale ${toString output.scale}; }''
+  ) allOutputs);
   workspaceBinds = pkgs.lib.concatMapStringsSep "\n" (i: ''
     Mod+${toString (pkgs.lib.mod i 10)} { focus-workspace ${toString i}; }
     Mod+Ctrl+${toString (pkgs.lib.mod i 10)} { move-column-to-workspace ${toString i}; }
@@ -62,7 +67,7 @@ pkgs.writeText "flatwork-niri-config.kdl" ''
     }
   }
   animations { slowdown 0.65; }
-  output "eDP-1" { scale ${toString theme.display.scale}; }
+  ${outputBlocks}
   overview { zoom 0.5; backdrop-color "${c.background}"; }
   gestures { hot-corners { off; }; }
   window-rule {
