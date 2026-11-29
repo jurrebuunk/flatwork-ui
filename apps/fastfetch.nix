@@ -1,10 +1,12 @@
-{ config, lib, pkgs, theme ? import ../themes/default.nix, ... }:
+{ config, lib, pkgs, theme, ... }:
 
 let
   c = theme.colors;
   logoPath = "${config.xdg.configHome}/fastfetch/nixos-medium.txt";
 in
 {
+  imports = [ ../lib/theme-option.nix ];
+
   options.flatwork.fastfetch.enable = lib.mkOption {
     type = lib.types.bool;
     default = true;

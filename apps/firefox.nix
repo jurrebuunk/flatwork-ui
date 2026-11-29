@@ -1,4 +1,4 @@
-{ config, pkgs, lib, theme ? import ../themes/default.nix, ... }:
+{ config, pkgs, lib, theme, ... }:
 
 let
   c = theme.colors;
@@ -6,6 +6,8 @@ let
   spacing = theme.layout.spacing;
 in
 {
+  imports = [ ../lib/theme-option.nix ];
+
   options.flatwork.firefox.enable = lib.mkOption {
     type = lib.types.bool;
     default = true;
@@ -14,6 +16,8 @@ in
 
   config = lib.mkIf config.flatwork.firefox.enable {
       programs.firefox = {
+        # Current Firefox keeps profiles under XDG_CONFIG_HOME.
+        configPath = lib.mkDefault "${config.xdg.configHome}/mozilla/firefox";
         enable = true;
         policies = {
           ExtensionSettings = {

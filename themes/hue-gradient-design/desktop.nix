@@ -1,4 +1,4 @@
-# Hue Gradient design tokens. The rules behind them live in ./DESIGN.md.
+# Hue Gradient desktop tokens (GTK, terminal, Niri, Quickshell). The rules behind them live in ./DESIGN.md.
 {
   name = "hue-gradient-design";
   wallpaper = ./wallpapers/starship.jpg;

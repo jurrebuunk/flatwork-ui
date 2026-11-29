@@ -1,90 +1,60 @@
-# Agent prompt: install Flatwork UI full experience
+# Agent prompt: install the Flatwork UI desktop
 
-Give this prompt to a coding agent inside a NixOS/Home Manager repo:
+Give this prompt to a coding agent inside a NixOS flake repo:
 
 ```text
-Set up the full Flatwork UI desktop experience in this NixOS/Home Manager repo.
+Set up the Flatwork UI desktop in this NixOS flake repo.
 
-Use the public flake:
-
-  github:jurrebuunk/flatwork-ui
+Use the public flake github:jurrebuunk/flatwork-ui. It provides the complete
+desktop: greetd autologin into a gtklock-locked niri session, a Quickshell
+shell (bar, launcher, notifications, OSD, desktop controls, Polkit dialog),
+and themed GTK, Firefox, Alacritty, Thunar, Fastfetch and Bash.
 
 Goal:
-- Do NOT manually recreate app configs from tokens.
-- Do NOT write new custom Firefox/Waybar/Rofi/GTK/Alacritty configs.
-- Use the full experience modules exported by the flake.
-- Keep only machine-specific/session-specific config local.
+- Import the desktop module; do not recreate any of its configuration.
+- Keep only machine-specific and personal configuration in this repo.
 
-Requirements:
-- Add `flatwork-ui` as a flake input.
-- Make it follow this repo's `nixpkgs`.
-- Pass the theme through `specialArgs` and `home-manager.extraSpecialArgs` as:
+Steps:
+1. Add the input, following this repo's nixpkgs and (if present) home-manager:
 
-  theme = inputs.flatwork-ui.lib.themes.default;
+     flatwork-ui = {
+       url = "github:jurrebuunk/flatwork-ui";
+       inputs.nixpkgs.follows = "nixpkgs";
+       inputs.home-manager.follows = "home-manager";
+     };
 
-- Import:
+2. In the host's NixOS modules:
 
-  inputs.flatwork-ui.nixosModules.fonts
+     imports = [ inputs.flatwork-ui.nixosModules.desktop ];
+     flatwork.desktop = {
+       enable = true;
+       user = "<existing normal user>";
+     };
 
-  and in Home Manager import:
+   Optional: flatwork.theme (default "hue-gradient-design"),
+   flatwork.desktop.launcher.favorites, .autoLock.timeout,
+   .niri.extraBinds (lines inside niri's binds block) and .niri.extraConfig
+   (top-level niri config such as outputs and window rules).
 
-  inputs.flatwork-ui.homeManagerModules.default
+3. Remove what the module now provides, to avoid conflicts: other display
+   managers or desktops (GNOME, Plasma, other greetd sessions), Waybar, Rofi,
+   Mako, SwayOSD, swaybg, other lockers or idle daemons, a hand-written niri
+   config, and local GTK/Firefox/Alacritty theming.
 
-This should provide the full experience:
-- GTK styling
-- Mako notifications
-- full Waybar config/style
-- Rofi launcher styling
-- SwayOSD styling
-- Alacritty theme
-- Firefox full config/style
-- Fastfetch theme
-- Bash prompt
+4. Keep in this repo: hardware, kernel, users and passwords, secrets,
+   networking, monitor profiles (e.g. kanshi), personal applications, and
+   personal Home Manager modules under home-manager.users.<user>. Those modules
+   receive the theme's tokens as the `theme` argument; do not pass `theme`
+   through specialArgs.
 
-Important:
-- Niri is expected. If this repo does not enable Niri yet, enable it locally in the machine config.
-- Keep local Niri keybindings, monitor/output config, startup apps, user account config, secrets, host hardware config, etc. local.
-- Do not copy files out of the Flatwork UI repo.
-- Do not vendor the theme.
-- Do not duplicate modules that Flatwork UI already provides.
-- If existing local modules configure Firefox, Waybar, Rofi, GTK, Mako, SwayOSD, Alacritty, Fastfetch, or Bash prompt, remove those imports or disable them to avoid conflicts.
-- If the machine's temperature sensor path differs, set:
+5. If the user's Firefox profile lives outside the default
+   ~/.config/mozilla/firefox/<profile "default">, set in Home Manager:
 
-  flatwork.waybar.temperature.hwmonPath = null;
-
-  or set the correct `/sys/devices/.../hwmon...` path.
-
-Example flake input:
-
-  flatwork-ui = {
-    url = "github:jurrebuunk/flatwork-ui";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
-
-Example NixOS module imports:
-
-  modules = [
-    inputs.flatwork-ui.nixosModules.fonts
-    ...
-  ];
-
-Example Home Manager setup:
-
-  home-manager.extraSpecialArgs = {
-    inherit inputs;
-    theme = inputs.flatwork-ui.lib.themes.default;
-  };
-
-  home-manager.users.<user> = {
-    imports = [
-      inputs.flatwork-ui.homeManagerModules.default
-    ];
-
-    # keep normal home.username/home.homeDirectory/home.stateVersion here
-  };
+     programs.firefox.configPath = "<dir>";
+     programs.firefox.profiles.default.path = "<existing profile folder>";
 
 After editing:
-- Run `nix flake check` if available.
-- Run an evaluation/build check only, not a switch, unless I explicitly ask.
-- Do not delete old local config files until the new config evaluates successfully and I confirm.
+- Run `nix flake check` and build the system (`nix build .#nixosConfigurations.<host>.config.system.build.toplevel`).
+- Do not switch unless asked. The first boot of a new generation should keep the
+  previous generation available in the boot menu.
 ```

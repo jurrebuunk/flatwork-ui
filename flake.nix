@@ -1,49 +1,78 @@
 {
-  description = "Flatwork UI: design system, themes and component libraries, plus a Niri desktop Home Manager experience";
+  description = "Flatwork UI: design system, themes and component libraries, and a complete niri + Quickshell desktop for NixOS";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    home-manager = {
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { self, nixpkgs, ... }:
+  outputs = { self, nixpkgs, home-manager, ... }:
     let
       systems = [ "x86_64-linux" "aarch64-linux" ];
       forAllSystems = nixpkgs.lib.genAttrs systems;
       lib = nixpkgs.lib;
-      # Every folder in ./themes is a theme: tokens.nix + DESIGN.md + components/.
-      themeDirs = lib.attrNames (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./themes));
-      namedThemes = lib.genAttrs themeDirs (name: import ./themes/${name});
-      themes = namedThemes // { default = import ./themes/default.nix; };
+      flatworkThemes = import ./lib/themes.nix { inherit lib; };
+      inherit (flatworkThemes) themes names;
       themeLib = import ./lib/theme.nix { inherit lib; };
+      defaultDesktop = flatworkThemes.desktopTokens flatworkThemes.defaults.desktop;
+
+      # Minimal machine used by the checks to evaluate the whole desktop.
+      example = lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [
+          self.nixosModules.desktop
+          {
+            flatwork.desktop = { enable = true; user = "flatwork"; };
+            users.users.flatwork = { isNormalUser = true; home = "/home/flatwork"; };
+            boot.loader.grub.enable = false;
+            fileSystems."/" = { device = "none"; fsType = "tmpfs"; };
+            system.stateVersion = "26.05";
+          }
+        ];
+      };
     in
     {
       lib = themeLib // {
-        inherit themes;
+        inherit (flatworkThemes) themes defaults supporting desktopTokens;
       };
 
       overlays.default = import ./overlays/default.nix;
 
       nixosModules = {
-        default = ./nixosModules/fonts.nix;
-        fonts = ./nixosModules/fonts.nix;
+        # The complete desktop. Imports Home Manager's NixOS module; consumers
+        # that use Home Manager themselves should make `home-manager` follow.
+        desktop = {
+          imports = [ home-manager.nixosModules.home-manager ./desktop/nixos.nix ];
+        };
+        default = self.nixosModules.desktop;
+        fonts = ./desktop/fonts.nix;
       };
 
       homeModules = {
-        default = ./homeModules/default.nix;
-        style = ./homeModules/style.nix;
-        experience = ./homeModules/experience.nix;
-        desktop = ./homeModules/desktop.nix;
-        apps = ./homeModules/apps.nix;
+        # The user side of the desktop, for systems that already run niri.
+        desktop = ./desktop/home.nix;
+        theme = ./lib/theme-option.nix;
 
-        gtk = ./homeModules/gtk.nix;
-        mako = ./homeModules/mako.nix;
-        waybar = ./homeModules/waybar.nix;
-        rofi = ./homeModules/rofi.nix;
-        swayosd = ./homeModules/swayosd.nix;
-        alacritty = ./homeModules/alacritty.nix;
-        firefox = ./homeModules/firefox.nix;
-        fastfetch = ./homeModules/fastfetch.nix;
-        bash-prompt = ./homeModules/bash-prompt.nix;
+        # Themed applications, usable without the desktop.
+        apps = {
+          imports = [
+            ./apps/gtk.nix
+            ./apps/alacritty.nix
+            ./apps/firefox.nix
+            ./apps/fastfetch.nix
+            ./apps/bash-prompt.nix
+            ./apps/thunar.nix
+          ];
+        };
+        gtk = ./apps/gtk.nix;
+        alacritty = ./apps/alacritty.nix;
+        firefox = ./apps/firefox.nix;
+        fastfetch = ./apps/fastfetch.nix;
+        bash-prompt = ./apps/bash-prompt.nix;
+        thunar = ./apps/thunar.nix;
       };
 
       # Conventional alias used by many flakes.
@@ -52,36 +81,40 @@
       packages = forAllSystems (system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          theme = themes.default;
-          # A theme's full package: tokens as CSS/JSON, its design system and its components.
-          # Web themes (with tokens.json) are built by the same script as the npm package,
-          # producing tokens.css and one bundled <name>.css; desktop themes export vars.css.
-          isWebTheme = name: builtins.pathExists ./themes/${name}/tokens.json;
+          # A theme's package holds whatever its targets produce:
+          #   always     DESIGN.md
+          #   desktop    palette.json, vars.css, wallpapers/
+          #   web        <name>.css, tokens.css, tokens.json, fonts/, components/
           mkThemePackage = name: theme: pkgs.runCommand "flatwork-theme-${name}" { nativeBuildInputs = [ pkgs.nodejs ]; } (''
             mkdir -p "$out"
             cp ${theme.design} "$out/DESIGN.md"
-            cp -R ${theme.components} "$out/components"
-          '' + (if isWebTheme name then ''
-            node ${./scripts/build-theme-css.mjs} ${./themes/${name}} "$out"
-          '' else ''
-            cp ${pkgs.writeText "palette.json" (themeLib.themeToJson theme)} "$out/palette.json"
-            cp ${pkgs.writeText "vars.css" (themeLib.themeToCssVars theme)} "$out/vars.css"
-          ''));
-          themePackages = lib.mapAttrs' (name: theme: lib.nameValuePair "theme-${name}" (mkThemePackage name theme)) namedThemes;
+          '' + lib.optionalString (theme.desktop != null) ''
+            cp ${pkgs.writeText "palette.json" (themeLib.themeToJson theme.desktop)} "$out/palette.json"
+            cp ${pkgs.writeText "vars.css" (themeLib.themeToCssVars theme.desktop)} "$out/vars.css"
+            mkdir -p "$out/wallpapers"
+            cp ${theme.desktop.wallpaper} "$out/wallpapers/${baseNameOf theme.desktop.wallpaper}"
+          '' + lib.optionalString (theme.web != null) ''
+            node ${./scripts/build-theme-css.mjs} ${theme.web.dir} "$out"
+            cp -R ${theme.web.components} "$out/components"
+          '');
+          themePackages = lib.mapAttrs' (name: theme: lib.nameValuePair "theme-${name}" (mkThemePackage name theme)) themes;
+          shell = import ./desktop/shell/package.nix { inherit pkgs; theme = defaultDesktop; };
           releaseVersion = self.shortRev or "dev";
         in
         {
-          palette-json = pkgs.writeText "flatwork-palette.json" (themeLib.themeToJson theme);
-          css-vars = pkgs.writeText "flatwork-vars.css" (themeLib.themeToCssVars theme);
+          flatwork-shell = shell.shell;
+
+          palette-json = pkgs.writeText "flatwork-palette.json" (themeLib.themeToJson defaultDesktop);
+          css-vars = pkgs.writeText "flatwork-vars.css" (themeLib.themeToCssVars defaultDesktop);
 
           all-theme-files = pkgs.runCommand "flatwork-theme-files" { } ''
             mkdir -p "$out/themes"
-            ${lib.concatMapStringsSep "\n" (name: ''cp -R ${themePackages."theme-${name}"} "$out/themes/${name}"'') themeDirs}
+            ${lib.concatMapStringsSep "\n" (name: ''cp -R ${themePackages."theme-${name}"} "$out/themes/${name}"'') names}
           '';
 
           wallpapers = pkgs.runCommand "flatwork-wallpapers" { } ''
             mkdir -p "$out"
-            ${lib.concatMapStringsSep "\n" (name: ''cp -R ${./themes/${name}/wallpapers}/. "$out/"'') (lib.filter (name: builtins.pathExists ./themes/${name}/wallpapers) themeDirs)}
+            ${lib.concatMapStringsSep "\n" (name: ''cp -R ${./themes/${name}/wallpapers}/. "$out/"'') (lib.filter (name: builtins.pathExists ./themes/${name}/wallpapers) names)}
           '';
 
           release-bundle = pkgs.runCommand "flatwork-ui-${releaseVersion}.tar.gz" { } ''
@@ -104,22 +137,30 @@
       checks = forAllSystems (system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
+          shell = import ./desktop/shell/package.nix { inherit pkgs; theme = defaultDesktop; };
         in
         {
           no-hardcoded-local-theme-paths = pkgs.runCommand "flatwork-no-local-theme-paths" { src = self; } ''
-            if ${pkgs.gnugrep}/bin/grep -R --exclude=flake.nix "/home/jurre/nixos" "$src"; then
-              echo "Found hardcoded /home/jurre/nixos path" >&2
+            if ${pkgs.gnugrep}/bin/grep -R --exclude=flake.nix "/home/jurre" "$src"; then
+              echo "Found hardcoded /home/jurre path" >&2
               exit 1
             fi
             touch $out
           '';
 
+          # Each theme needs a design system and at least one target; a web
+          # target needs its component library.
           themes-are-complete = pkgs.runCommand "flatwork-themes-are-complete" { } ''
-            ${lib.concatMapStringsSep "\n" (name: ''
-              for part in tokens.nix default.nix DESIGN.md components/index.css; do
-                test -e ${./themes/${name}}/$part || { echo "theme ${name} is missing $part" >&2; exit 1; }
-              done
-            '') themeDirs}
+            ${lib.concatMapStringsSep "\n" (name:
+              let theme = themes.${name}; in ''
+                test -e ${theme.design} || { echo "theme ${name} is missing DESIGN.md" >&2; exit 1; }
+                ${lib.optionalString (theme.desktop == null && theme.web == null) ''
+                  echo "theme ${name} has neither desktop.nix nor tokens.json" >&2; exit 1
+                ''}
+                ${lib.optionalString (theme.web != null) ''
+                  test -e ${theme.web.dir}/components/index.css || { echo "theme ${name} has tokens.json but no components/index.css" >&2; exit 1; }
+                ''}
+              '') names}
             touch $out
           '';
 
@@ -130,6 +171,28 @@
             fi
             touch $out
           '';
+
+          shell-backend = pkgs.runCommand "flatwork-shell-backend-tests" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+            cp ${./desktop/shell/backend.py} backend.py
+            cp ${./desktop/shell/test_backend.py} test_backend.py
+            python3 -m unittest -v test_backend
+            touch "$out"
+          '';
+
+          niri-config = pkgs.runCommand "flatwork-niri-config-test" { nativeBuildInputs = [ pkgs.niri ]; } ''
+            niri validate --config ${pkgs.callPackage ./desktop/niri.nix {
+              theme = defaultDesktop;
+              shellCommand = "${shell.shell}/bin/flatwork-shell";
+              lockCommand = "${shell.lock}/bin/flatwork-lock";
+              startupCommand = "${pkgs.coreutils}/bin/true";
+            }}
+            touch "$out"
+          '';
+
+          # Evaluates the complete desktop (system and Home Manager) without
+          # building it.
+          desktop-evaluates = pkgs.writeText "flatwork-desktop-evaluates"
+            (builtins.unsafeDiscardStringContext example.config.system.build.toplevel.drvPath);
         }
       );
 

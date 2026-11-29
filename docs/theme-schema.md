@@ -1,6 +1,27 @@
 # Theme schema
 
-A Flatwork UI theme is a folder in `themes/` (see the README). Its `default.nix` evaluates to a Nix attrset consumed by the Home Manager modules: the fields below come from `tokens.nix`, plus `design` (path to `DESIGN.md`) and `components` (path to `components/`).
+A theme is a folder in `themes/` (see the README). `lib/themes.nix` turns it into:
+
+```nix
+{
+  name = "<folder name>";
+  design = ./DESIGN.md;
+  desktop = import ./desktop.nix;     # or null without desktop.nix
+  web = { dir; tokens; components; }; # or null without tokens.json
+}
+```
+
+This page describes `desktop.nix`, the tokens read by the desktop and app modules. Component-library tokens (`tokens.json`) are documented by the build in [`scripts/build-theme-css.mjs`](../scripts/build-theme-css.mjs) and the [`flatwork-saas`](../themes/flatwork-saas) theme.
+
+## Adding desktop support to a theme
+
+Create `desktop.nix` (and `wallpapers/`) with every field below. The flake then lists the theme as a desktop theme, `flatwork.theme = "<name>"` works, and `packages.<system>.theme-<name>` gains `palette.json`, `vars.css` and the wallpaper. A theme that also has `tokens.json` can derive its desktop values from it with `builtins.fromJSON`.
+
+## Adding a component library to a theme
+
+Add `tokens.json`, `components/index.css` and, when needed, `fonts/`, following the `flatwork-saas` contract (`fw-` classes, `--fw-*` variables). The React package and the theme package pick it up automatically.
+
+## Desktop tokens
 
 Required top-level fields:
 
@@ -20,9 +41,7 @@ Required top-level fields:
 }
 ```
 
-## Colors
-
-Required colors:
+### Colors
 
 ```nix
 colors = {
@@ -40,9 +59,7 @@ colors = {
 };
 ```
 
-## Fonts
-
-Required font keys:
+### Fonts
 
 ```nix
 fonts = {
@@ -55,9 +72,7 @@ fonts = {
 };
 ```
 
-## Geometry/layout
-
-Required geometry/layout keys:
+### Geometry and layout
 
 ```nix
 geometry = {
@@ -71,8 +86,8 @@ geometry = {
 
 layout = {
   spacing = { none xxs xs sm md lg xl xxl xxxl; };
-  bar = { height sideMargin; };
-  panel = { gap padding width; };
+  bar = { height sideMargin; };          # bottom bar height and fixed side inset in px
+  panel = { gap padding width; };        # launcher width and height
   notification = { width padding margin; };
 };
 ```

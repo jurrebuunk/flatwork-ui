@@ -1,4 +1,4 @@
-{ config, lib, theme ? import ../themes/default.nix, ... }:
+{ config, lib, theme, ... }:
 
 let
   c = theme.colors;
@@ -6,6 +6,8 @@ let
   s = theme.layout.spacing;
 in
 {
+  imports = [ ../lib/theme-option.nix ];
+
   options.flatwork.alacritty.enable = lib.mkOption {
     type = lib.types.bool;
     default = true;

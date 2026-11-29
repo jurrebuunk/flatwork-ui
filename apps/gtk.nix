@@ -1,4 +1,4 @@
-{ config, lib, pkgs, theme ? import ../themes/default.nix, ... }:
+{ config, lib, pkgs, theme, ... }:
 
 let
   c = theme.colors;
@@ -448,6 +448,8 @@ let
 
 in
 {
+  imports = [ ../lib/theme-option.nix ];
+
   options.flatwork.gtk.enable = lib.mkOption {
     type = lib.types.bool;
     default = true;

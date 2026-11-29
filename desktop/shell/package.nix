@@ -1,0 +1,70 @@
+{ pkgs, theme, launcherOrder ? [ ] }:
+
+let
+  helper = pkgs.writeShellApplication {
+    name = "flatwork-shell-helper";
+    runtimeInputs = [ pkgs.brightnessctl pkgs.networkmanager pkgs.niri ];
+    text = ''exec ${pkgs.python3}/bin/python3 ${./backend.py} "$@"'';
+  };
+  lock = pkgs.writeShellApplication {
+    name = "flatwork-lock";
+    runtimeInputs = [ pkgs.util-linux pkgs.gtklock pkgs.niri ];
+    text = ''
+      : "''${XDG_RUNTIME_DIR:?A graphical user session is required}"
+      : "''${WAYLAND_DISPLAY:?A Wayland display is required}"
+      export GDK_BACKEND=wayland
+      display="''${WAYLAND_DISPLAY##*/}"
+      # The descriptor stays open in gtklock's daemon. Scope the mutex to
+      # this display so a second session cannot bypass its own startup lock.
+      exec 9>"$XDG_RUNTIME_DIR/flatwork-gtklock-$display.lock"
+      flock --nonblock 9 || exit 0
+      # gtklock 4's daemon parent waits for the compositor's locked event.
+      # An unsuccessful lock therefore returns nonzero to the startup gate.
+      if ! gtklock --daemonize; then
+        # Fail closed for manual and suspend locks as well as initial login.
+        niri msg action quit --skip-confirmation || true
+        exit 1
+      fi
+    '';
+  };
+  themeQml = ''
+    pragma Singleton
+    import QtQuick
+    QtObject {
+      readonly property var colors: ${builtins.toJSON theme.colors}
+      readonly property var fonts: ${builtins.toJSON theme.fonts}
+      readonly property string wallpaper: "${theme.wallpaper}"
+      readonly property string iconTheme: ${builtins.toJSON theme.icons.name}
+      readonly property int barHeight: ${toString theme.layout.bar.height}
+      readonly property int barSideMargin: ${toString theme.layout.bar.sideMargin}
+      readonly property int panelWidth: ${toString theme.layout.panel.width}
+      readonly property var launcherOrder: ${builtins.toJSON launcherOrder}
+      readonly property string helper: "${helper}/bin/flatwork-shell-helper"
+      readonly property string lockCommand: "${lock}/bin/flatwork-lock"
+    }
+  '';
+  shellConfig = pkgs.runCommand "flatwork-quickshell-config" { } ''
+    mkdir -p "$out"
+    cp -r ${./qml}/. "$out/"
+    cp ${pkgs.writeText "Theme.qml" themeQml} "$out/Theme.qml"
+    printf 'singleton Theme 1.0 Theme.qml\n' > "$out/qmldir"
+    for file in "$out"/*.qml; do
+      type=$(basename "$file" .qml)
+      case "$type" in Theme|shell) continue ;; esac
+      printf '%s 1.0 %s.qml\n' "$type" "$type" >> "$out/qmldir"
+    done
+  '';
+  shell = pkgs.writeShellApplication {
+    name = "flatwork-shell";
+    runtimeInputs = [ pkgs.quickshell pkgs.niri pkgs.systemd pkgs.networkmanagerapplet pkgs.blueman ];
+    text = ''
+      export QT_QPA_PLATFORM=wayland
+      export QT_QUICK_CONTROLS_STYLE=Basic
+      export QT_QPA_PLATFORMTHEME=gtk3
+      exec qs --path ${shellConfig} "$@"
+    '';
+  };
+in
+{
+  inherit helper lock shell shellConfig;
+}

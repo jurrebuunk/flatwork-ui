@@ -1,4 +1,4 @@
-{ config, lib, theme ? import ../themes/default.nix, ... }:
+{ config, lib, theme, ... }:
 
 let
   hexToRgb = hex:
@@ -15,6 +15,8 @@ let
   promptColor = hexToRgb theme.colors.accent;
 in
 {
+  imports = [ ../lib/theme-option.nix ];
+
   options.flatwork.bashPrompt.enable = lib.mkOption {
     type = lib.types.bool;
     default = true;
