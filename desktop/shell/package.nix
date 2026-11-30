@@ -36,7 +36,8 @@ let
       readonly property string wallpaper: "${theme.wallpaper}"
       readonly property string iconTheme: ${builtins.toJSON theme.icons.name}
       readonly property int barHeight: ${toString theme.layout.bar.height}
-      readonly property int barSideMargin: ${toString theme.layout.bar.sideMargin}
+      // Share of the screen width the top and bottom bars span, centered.
+      readonly property real barWidth: 0.6
       readonly property int panelWidth: ${toString theme.layout.panel.width}
       readonly property var launcherOrder: ${builtins.toJSON launcherOrder}
       readonly property string helper: "${helper}/bin/flatwork-shell-helper"

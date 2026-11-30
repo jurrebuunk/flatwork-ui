@@ -13,8 +13,9 @@ PanelWindow {
     screen: modelData
     color: Theme.colors.background
     anchors { left: true; right: true; bottom: true }
-    margins.left: Theme.barSideMargin
-    margins.right: Theme.barSideMargin
+    readonly property int sideMargin: screen ? Math.round(screen.width * (1 - Theme.barWidth) / 2) : 0
+    margins.left: sideMargin
+    margins.right: sideMargin
     implicitHeight: Theme.barHeight
     exclusiveZone: implicitHeight
     property bool compact: width < 1000
