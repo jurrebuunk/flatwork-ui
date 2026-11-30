@@ -2,6 +2,8 @@
 
 ![Flatwork UI desktop screenshot](./docs/screenshot.png)
 
+More screenshots, with links to the config behind each one, are on the [showcase page](./docs/showcase.md).
+
 Flatwork UI is the design platform and the desktop: themes (tokens + design system + component library), a React component library, and a NixOS flake that installs a complete niri + Quickshell desktop: login and lock, bar, launcher, notifications, OSD, desktop controls, and themed GTK, Firefox, Alacritty, Thunar, Fastfetch and Bash.
 
 ## Themes
