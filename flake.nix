@@ -122,7 +122,6 @@
             mkdir -p "$bundle"
 
             cp ${./README.md} "$bundle/README.md"
-            cp ${./PROMPT.md} "$bundle/PROMPT.md"
             cp -R ${./docs} "$bundle/docs"
             cp -R ${self.packages.${system}.all-theme-files} "$bundle/theme-files"
             cp -R ${self.packages.${system}.wallpapers} "$bundle/wallpapers"

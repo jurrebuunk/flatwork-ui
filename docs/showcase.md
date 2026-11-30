@@ -2,7 +2,7 @@
 
 The Flatwork desktop with the `hue-gradient-design` theme, captured on a 1920×1080 laptop panel. Each section links to the files that produce what you see. Colors, fonts and spacing come from the theme's tokens in [`themes/hue-gradient-design/desktop.nix`](../themes/hue-gradient-design/desktop.nix), following its [`DESIGN.md`](../themes/hue-gradient-design/DESIGN.md).
 
-![The full desktop: Alacritty and Firefox tiled in niri, with the bar and a notification](./screenshot.png)
+![The full desktop: Alacritty and Firefox tiled in niri, with the bar and a notification](./showcase/desktop.png)
 
 ## Applications
 

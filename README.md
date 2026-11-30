@@ -1,8 +1,10 @@
 # Flatwork UI
 
-![Flatwork UI desktop screenshot](./docs/screenshot.png)
+![The Flatwork desktop: Alacritty and Firefox tiled in niri, with the bar and a notification](./docs/showcase/desktop.png)
 
-More screenshots, with links to the config behind each one, are on the [showcase page](./docs/showcase.md).
+![Alacritty running Fastfetch on the Flatwork desktop](./docs/showcase/alacritty.png)
+
+More screenshots, each with links to the config behind it, are on the [showcase page](./docs/showcase.md).
 
 Flatwork UI is the design platform and the desktop: themes (tokens + design system + component library), a React component library, and a NixOS flake that installs a complete niri + Quickshell desktop: login and lock, bar, launcher, notifications, OSD, desktop controls, and themed GTK, Firefox, Alacritty, Thunar, Fastfetch and Bash.
 
@@ -72,7 +74,7 @@ One NixOS module sets up the whole desktop for one user:
 What you get:
 
 - **Session.** greetd logs the user in automatically and starts niri through `niri-session`, so `graphical-session.target`, the portals and user services start. A startup gate locks with gtklock first and starts the shell only once the compositor confirms the lock; a failed lock ends the session. swayidle locks after `autoLock.timeout`, on logind lock requests and before sleep.
-- **Shell (Quickshell).** Wallpaper, bottom workspace/status bar, application and run-command launcher, notifications with history, volume/brightness OSD, desktop controls (audio, brightness, saved networks, Wi-Fi, Bluetooth, lock, suspend, log out, restart, power off) and the Polkit authentication dialog.
+- **Shell (Quickshell).** Wallpaper, bottom workspace/status bar, a launcher bar along the top edge (windows make room for it while it is open) for applications and shell commands, notifications with images and history, volume/brightness OSD, desktop controls (audio, brightness, saved networks, Wi-Fi, Bluetooth, lock, suspend, log out, restart, power off) and the Polkit authentication dialog.
 - **Applications.** GTK 3/4, Firefox, Alacritty, Thunar (with gvfs, tumbler and xfconf), Fastfetch and the Bash prompt, all from the theme's tokens. Fonts, Qogir icons and McMojave cursors are installed.
 
 The module imports Home Manager's NixOS module and configures the user through it. If your configuration uses Home Manager too, make flatwork-ui's `home-manager` input follow yours (as above) and add your own modules to `home-manager.users.<user>` as usual. Inside them the selected theme's desktop tokens are available as the `theme` module argument.
@@ -96,7 +98,7 @@ The module imports Home Manager's NixOS module and configures the user through i
 | Key | Action |
 | --- | --- |
 | `Super+Return` | Alacritty |
-| `Super+Space` / `Super+Alt+Space` | Application / run-command launcher |
+| `Super+Space` / `Super+Alt+Space` | Launcher bar: applications / run a command |
 | `Super+,` | Desktop controls |
 | `Super+N` | Notification history |
 | `Super+Shift+L` | Lock |
@@ -145,10 +147,6 @@ import { FlatworkRoot, Button, Icon } from "@flatwork-ui/react";
 
 See [`packages/react/README.md`](./packages/react/README.md). `npm run dev` in the repo root opens a showcase of every component.
 
-## Installing with a coding agent
-
-Give [`PROMPT.md`](./PROMPT.md) to a coding agent working in an existing NixOS repo. It tells the agent to import the desktop module instead of recreating configs from tokens.
-
 ## Releases and downloads
 
 Nix users pin a tag:
@@ -163,7 +161,7 @@ Release assets are built automatically for non-Nix use:
 - `flatwork-palette.json`: JSON tokens for the default desktop theme.
 - `flatwork-theme-files.tar.gz`: every theme package.
 - `flatwork-wallpapers.tar.gz`: the wallpaper assets.
-- `flatwork-ui-vX.Y.Z.tar.gz`: docs, the agent prompt, theme files and wallpapers.
+- `flatwork-ui-vX.Y.Z.tar.gz`: docs, theme files and wallpapers.
 - `flatwork-saas.tar.gz`: the flatwork-saas web theme: bundled CSS, tokens, fonts, design system.
 - `flatwork-ui-react-X.Y.Z.tgz`: the React package as a tarball (`npm i <url>`); the normal install is `npm i @flatwork-ui/react`.
 
