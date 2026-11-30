@@ -41,6 +41,11 @@ class TelemetryTests(unittest.TestCase):
         self.write("backlight/intel_backlight/max_brightness", 600)
         self.assertEqual(backend.backlight(self.root / "backlight"), 50)
 
+    def test_brightnessctl_percentage(self):
+        self.assertEqual(backend.brightness_percentage("intel_backlight,backlight,62400,65%,96000\n"), 65)
+        self.assertIsNone(backend.brightness_percentage("intel_backlight,backlight,1,1%,0"))
+        self.assertIsNone(backend.brightness_percentage(""))
+
     def test_invalid_brightness_maximum(self):
         self.write("backlight/intel_backlight/brightness", 300)
         self.write("backlight/intel_backlight/max_brightness", 0)

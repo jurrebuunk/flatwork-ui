@@ -38,9 +38,15 @@ Scope {
         else { audio.muted = false; audio.volume = Math.max(0, Math.min(1, audio.volume + (change === "up" ? 0.05 : -0.05))); }
         showOsd("volume");
     }
+    // A press that arrives while brightnessctl runs is applied right after it,
+    // so holding the key never drops steps.
+    property string pendingBrightness: ""
     function setBrightness(change) {
         if (telemetry.brightness === null || telemetry.brightness === undefined) { error = "Display brightness is unavailable."; return; }
-        perform([Theme.helper, "brightness", change]); showOsd("brightness");
+        if (preview) { showOsd("brightness"); return; }
+        if (brightnessAction.running) { pendingBrightness = change; return; }
+        brightnessAction.command = [Theme.helper, "brightness", change];
+        brightnessAction.running = true;
     }
     function perform(command) {
         if (preview || busy) return;
@@ -119,6 +125,21 @@ Scope {
         onExited: (code, status) => {
             if (code !== 0 && !state.error) state.error = "The operation failed. Please try again.";
             if (code === 0) state.refreshConnections();
+        }
+    }
+    Process {
+        id: brightnessAction
+        stdout: StdioCollector { onStreamFinished: {
+            const level = parseInt(text);
+            if (isNaN(level)) return;
+            state.telemetry = Object.assign({}, state.telemetry, {brightness: level});
+            state.showOsd("brightness");
+        } }
+        onExited: (code, status) => {
+            if (code !== 0) state.error = "Could not change the display brightness.";
+            const next = state.pendingBrightness;
+            state.pendingBrightness = "";
+            if (next) state.setBrightness(next);
         }
     }
     Process {

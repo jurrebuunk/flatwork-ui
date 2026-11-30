@@ -7,6 +7,14 @@ import Quickshell.Wayland
 Scope {
     id: notifications
     required property var state
+    // The spec lets app_icon be a file:// URI or an absolute path as well as
+    // an icon name; niri sends its screenshots this way.
+    function iconSource(appIcon) {
+        if (!appIcon) return "";
+        if (appIcon.includes("://")) return appIcon;
+        if (appIcon.startsWith("/")) return "file://" + appIcon;
+        return Quickshell.iconPath(appIcon, true);
+    }
     NotificationServer {
         id: server
         keepOnReload: true
@@ -29,7 +37,9 @@ Scope {
         implicitWidth: Math.min(300, screen ? screen.width - 32 : 300)
         implicitHeight: list.implicitHeight
         color: "transparent"
-        exclusiveZone: 0
+        // Measure from the screen edge, so toasts stay put when the launcher
+        // bar reserves the top; they sit beside it, never under it.
+        exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         Column {
             id: list
@@ -44,8 +54,13 @@ Scope {
                     width: list.width
                     implicitHeight: toastContent.implicitHeight + 24
                     color: Theme.colors.background
-                    border.width: 1
-                    border.color: modelData.urgency === NotificationUrgency.Critical ? Theme.colors.error : Theme.colors.border
+                    // ShellFrame's line: inset 3px so a dark ring surrounds it.
+                    Rectangle {
+                        anchors { fill: parent; margins: 3 }
+                        color: "transparent"
+                        border.width: 1
+                        border.color: toast.modelData.urgency === NotificationUrgency.Critical ? Theme.colors.error : Theme.colors.border
+                    }
                     HoverHandler { id: toastHover }
                     // Mako defaults: left click invokes the default action, right click dismisses.
                     TapHandler {
@@ -62,7 +77,7 @@ Scope {
                         spacing: 12
                         Image {
                             visible: !!source
-                            source: toast.modelData.image || (toast.modelData.appIcon ? Quickshell.iconPath(toast.modelData.appIcon, true) : "")
+                            source: toast.modelData.image || notifications.iconSource(toast.modelData.appIcon)
                             Layout.preferredWidth: 64; Layout.preferredHeight: 40
                             fillMode: Image.PreserveAspectFit
                         }
@@ -123,7 +138,7 @@ Scope {
                 width: list.width
                 height: 88
                 color: Theme.colors.background
-                border.width: 1; border.color: Theme.colors.border
+                Rectangle { anchors { fill: parent; margins: 3 } color: "transparent"; border.width: 1; border.color: Theme.colors.border }
                 RowLayout {
                     anchors { fill: parent; margins: 12 }
                     spacing: 12
@@ -151,12 +166,12 @@ Scope {
         WlrLayershell.layer: WlrLayer.Overlay
         readonly property bool brightness: notifications.state.osdKind === "brightness"
         readonly property int value: notifications.state.preview ? 90 : brightness ? (notifications.state.telemetry.brightness || 0) : notifications.state.volume
-        Rectangle { anchors.fill: parent; color: "transparent"; border.width: 1; border.color: Theme.colors.accent }
+        Rectangle { anchors { fill: parent; margins: 3 } color: "transparent"; border.width: 1; border.color: Theme.colors.accent }
         RowLayout {
             anchors { fill: parent; margins: 12 }
             spacing: 12
-            Image {
-                source: Quickshell.iconPath(osd.brightness ? "display-brightness-symbolic" : notifications.state.muted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic")
+            SymbolicIcon {
+                name: osd.brightness ? "display-brightness-symbolic" : notifications.state.muted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
                 Layout.preferredWidth: 14; Layout.preferredHeight: 14
             }
             Rectangle {

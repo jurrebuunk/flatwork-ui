@@ -98,6 +98,16 @@ def snapshot():
             "battery": battery(), "network": network()}
 
 
+def brightness_percentage(machine_line):
+    """Percentage from `brightnessctl -m` output, rounded like backlight()."""
+    fields = machine_line.strip().split(",")
+    try:
+        current, maximum = float(fields[2]), float(fields[4])
+    except (ValueError, IndexError):
+        return None
+    return round(current / maximum * 100) if maximum else None
+
+
 def run(argv):
     return subprocess.run(argv, check=True, capture_output=True, text=True, timeout=20).stdout
 
@@ -127,7 +137,9 @@ def main():
             print(json.dumps(snapshot()))
         elif args.operation == "brightness":
             choices = {"up": "5%+", "down": "5%-"}
-            run(["brightnessctl", "--min-value=1", "set", choices[args.arguments[0]]])
+            # Report the new level so the OSD needn't wait for the next telemetry tick.
+            output = run(["brightnessctl", "-m", "--min-value=1", "set", choices[args.arguments[0]]])
+            print(json.dumps(brightness_percentage(output)))
         elif args.operation == "connections":
             print(json.dumps(saved_connections()))
         elif args.operation == "connect":
