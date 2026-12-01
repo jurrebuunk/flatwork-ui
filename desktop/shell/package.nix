@@ -8,7 +8,7 @@ let
   };
   lock = pkgs.writeShellApplication {
     name = "flatwork-lock";
-    runtimeInputs = [ pkgs.util-linux pkgs.gtklock pkgs.niri ];
+    runtimeInputs = [ pkgs.coreutils pkgs.util-linux pkgs.gtklock pkgs.niri ];
     text = ''
       : "''${XDG_RUNTIME_DIR:?A graphical user session is required}"
       : "''${WAYLAND_DISPLAY:?A Wayland display is required}"
@@ -20,11 +20,19 @@ let
       flock --nonblock 9 || exit 0
       # gtklock 4's daemon parent waits for the compositor's locked event.
       # An unsuccessful lock therefore returns nonzero to the startup gate.
-      if ! gtklock --daemonize; then
-        # Fail closed for manual and suspend locks as well as initial login.
-        niri msg action quit --skip-confirmation || true
-        exit 1
-      fi
+      if gtklock --daemonize; then exit 0; fi
+      # The parent gives up after one second, so a slow start also returns
+      # nonzero while the daemon goes on to lock. A failed lock makes the
+      # daemon exit at once, releasing the mutex it inherited.
+      exec 9>&-
+      for _ in $(seq 50); do
+        if flock --nonblock "$XDG_RUNTIME_DIR/flatwork-gtklock-$display.lock" true; then
+          # Fail closed for manual and suspend locks as well as initial login.
+          niri msg action quit --skip-confirmation || true
+          exit 1
+        fi
+        sleep 0.1
+      done
     '';
   };
   themeQml = ''
