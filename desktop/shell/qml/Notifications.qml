@@ -47,10 +47,14 @@ Scope {
             // Mako: 16px margin between toasts, at most five visible at once.
             spacing: 16
             Repeater {
+                id: toastRepeater
                 model: notifications.state.preview ? [] : server.trackedNotifications.values.slice(-5)
                 delegate: Rectangle {
                     id: toast
                     required property var modelData
+                    required property int index
+                    // The newest toast is the last one in the list.
+                    readonly property bool newest: index === toastRepeater.count - 1
                     width: list.width
                     implicitHeight: toastContent.implicitHeight + 24
                     color: Theme.colors.background
@@ -59,7 +63,7 @@ Scope {
                         anchors { fill: parent; margins: 3 }
                         color: "transparent"
                         border.width: 1
-                        border.color: toast.modelData.urgency === NotificationUrgency.Critical ? Theme.colors.error : Theme.colors.border
+                        border.color: toast.modelData.urgency === NotificationUrgency.Critical ? Theme.colors.error : toast.newest ? Theme.colors.accent : Theme.colors.border
                     }
                     HoverHandler { id: toastHover }
                     // Mako defaults: left click invokes the default action, right click dismisses.
