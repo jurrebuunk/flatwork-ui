@@ -30,7 +30,7 @@ Scope {
     }
     PanelWindow {
         id: popups
-        visible: (!notifications.state.doNotDisturb && server.trackedNotifications.values.length > 0) || notifications.state.preview
+        visible: (!notifications.state.doNotDisturb && server.trackedNotifications.values.length > 0) || (notifications.state.preview && !notifications.state.previewMenu)
         screen: Quickshell.screens.find(s => s.name === notifications.state.focusedOutput) || Quickshell.screens[0]
         anchors { top: true; right: true }
         margins { top: 16; right: 16 }
@@ -155,7 +155,7 @@ Scope {
     }
     PanelWindow {
         id: osd
-        visible: notifications.state.osdVisible || notifications.state.preview
+        visible: notifications.state.osdVisible || (notifications.state.preview && !notifications.state.previewMenu)
         screen: Quickshell.screens.find(s => s.name === notifications.state.focusedOutput) || Quickshell.screens[0]
         anchors.top: true
         margins.top: 16

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Services.SystemTray
 
@@ -8,6 +9,8 @@ PanelWindow {
     id: bar
     required property var state
     required property var modelData
+    // Menu objects by id; each provides barText and barLook for its module.
+    required property var menus
     readonly property int inset: 4
     readonly property int contentHeight: Theme.barHeight - inset
     screen: modelData
@@ -19,15 +22,28 @@ PanelWindow {
     implicitHeight: Theme.barHeight
     exclusiveZone: implicitHeight
     property bool compact: width < 1000
-    SystemClock { id: clock; precision: SystemClock.Seconds }
+    // Left to right; the power button sits at the screen edge.
+    readonly property var order: ["cpu", "memory", "brightness", "volume", "bluetooth", "battery", "network", "clock", "dnd", "power"]
+    readonly property var looks: ({
+        normal: ["transparent", Theme.colors.text],
+        hover: [Theme.colors.surfaceAlt, Theme.colors.text],
+        open: [Theme.colors.accent, Theme.colors.background],
+        warn: ["transparent", Theme.colors.warning],
+        error: [Theme.colors.error, Theme.colors.background]
+    })
 
-    component Module: Text {
-        height: bar.contentHeight
-        verticalAlignment: Text.AlignVCenter
-        leftPadding: 2; rightPadding: 2
-        font.family: Theme.fonts.serif
-        font.pointSize: Theme.fonts.sizes.serifUi
-        color: Theme.colors.text
+    // Report where the open module is, so its menu can centre over it.
+    readonly property Item openModule: {
+        if (state.popupScreen !== (screen ? screen.name : "") || !state.menuOpen) return null;
+        const index = order.indexOf(state.popup);
+        // Depend on count so this re-runs once the Repeater has built its items.
+        return index >= 0 && modules.count > index ? modules.itemAt(index) : null;
+    }
+    Binding {
+        when: !!bar.openModule && bar.openModule.visible
+        target: bar.state
+        property: "popupCenter"
+        value: bar.openModule ? bar.sideMargin + rightRow.x + bar.openModule.x + bar.openModule.width / 2 : 0
     }
 
     Rectangle { x: 3; y: 3; width: parent.width - 6; height: 1; color: Theme.colors.border }
@@ -43,7 +59,12 @@ PanelWindow {
                 width: bar.contentHeight
                 height: bar.contentHeight
                 color: modelData.is_urgent ? Theme.colors.error : (modelData.is_active || workspaceMouse.containsMouse ? Theme.colors.border : Theme.colors.background)
-                Text { anchors.centerIn: parent; text: parent.modelData.idx; font.family: Theme.fonts.serif; font.pointSize: Theme.fonts.sizes.serifUi; color: Theme.colors.text }
+                Text {
+                    anchors.centerIn: parent
+                    text: parent.modelData.idx
+                    font.family: Theme.fonts.serif; font.pixelSize: 16
+                    color: parent.modelData.is_urgent ? Theme.colors.background : Theme.colors.text
+                }
                 MouseArea {
                     id: workspaceMouse
                     anchors.fill: parent
@@ -56,10 +77,12 @@ PanelWindow {
     }
 
     Row {
+        id: rightRow
         anchors { right: parent.right; rightMargin: bar.inset }
         y: bar.inset
         Row {
             spacing: 4
+            rightPadding: 4
             anchors.verticalCenter: parent.verticalCenter
             Repeater {
                 model: SystemTray.items
@@ -81,49 +104,79 @@ PanelWindow {
                 }
             }
         }
-        Module {
-            visible: !bar.compact && bar.state.telemetry.temperature !== null && bar.state.telemetry.temperature !== undefined
-            text: "[c:" + bar.state.telemetry.temperature + "°]"
-        }
-        Module {
-            visible: !bar.compact && !!bar.state.telemetry.memory
-            text: bar.state.telemetry.memory ? "[m:" + bar.state.telemetry.memory.used.toFixed(1) + "Gi/" + Math.round(bar.state.telemetry.memory.total) + "Gi]" : ""
-        }
-        Module {
-            visible: bar.state.telemetry.brightness !== null && bar.state.telemetry.brightness !== undefined
-            text: "[br:" + bar.state.telemetry.brightness + "%]"
-            MouseArea { anchors.fill: parent; onClicked: bar.state.togglePopup("controls"); onWheel: event => bar.state.setBrightness(event.angleDelta.y > 0 ? "up" : "down") }
-        }
-        Module {
-            text: !bar.state.haveAudio ? "[v:—]" : bar.state.muted ? "[v:mut]" : "[v:" + bar.state.volume + "%" + (bar.state.bluetoothAudio ? "bt" : "") + "]"
-            MouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onClicked: event => event.button === Qt.RightButton ? bar.state.togglePopup("controls") : bar.state.setVolume("mute")
-                onWheel: event => bar.state.setVolume(event.angleDelta.y > 0 ? "up" : "down")
+        Repeater {
+            id: modules
+            model: bar.order
+            delegate: Rectangle {
+                id: module
+                required property string modelData
+                // The dnd module opens the clock menu, where notifications live.
+                readonly property string menuId: modelData === "dnd" ? "clock" : modelData
+                readonly property var menu: bar.menus[menuId] || null
+                readonly property bool isOpen: bar.state.popup === menuId && bar.state.popupScreen === (bar.screen ? bar.screen.name : "")
+                readonly property string look: {
+                    if (modelData === "dnd") return menu && menu.d.dnd ? "warn" : "hidden";
+                    if ((modelData === "cpu" || modelData === "memory") && bar.compact) return "hidden";
+                    return menu ? menu.barLook : "hidden";
+                }
+                readonly property var colors: bar.looks[isOpen ? "open" : look === "error" ? "error" : mouse.containsMouse ? "hover" : look === "warn" ? "warn" : "normal"]
+                visible: look !== "hidden"
+                width: visible ? (modelData === "power" ? powerLabel.implicitWidth : label.implicitWidth) + 6 : 0
+                height: bar.contentHeight
+                color: colors[0]
+                Text {
+                    id: label
+                    visible: module.modelData !== "power"
+                    x: 3
+                    height: parent.height
+                    verticalAlignment: Text.AlignVCenter
+                    text: module.modelData === "dnd" ? "[dnd]" : module.menu ? module.menu.barText : ""
+                    textFormat: Text.PlainText
+                    font.family: Theme.fonts.serif
+                    font.pixelSize: 16
+                    font.features: ({ "tnum": 1 })
+                    color: module.colors[1] === Theme.colors.text && module.look === "warn" ? Theme.colors.warning : module.colors[1]
+                }
+                Row {
+                    id: powerLabel
+                    visible: module.modelData === "power"
+                    x: 3
+                    height: parent.height
+                    Text { height: parent.height; verticalAlignment: Text.AlignVCenter; text: "["; font.family: Theme.fonts.serif; font.pixelSize: 16; color: module.colors[1] }
+                    Item {
+                        width: 15; height: parent.height
+                        Shape {
+                            x: 1; anchors.verticalCenter: parent.verticalCenter
+                            width: 13; height: 13
+                            preferredRendererType: Shape.CurveRenderer
+                            ShapePath {
+                                strokeColor: module.colors[1]
+                                strokeWidth: 1.3
+                                fillColor: "transparent"
+                                capStyle: ShapePath.SquareCap
+                                PathSvg { path: "M6.5 1.5v5M3.4 3.6a4.4 4.4 0 1 0 6.2 0" }
+                            }
+                        }
+                    }
+                    Text { height: parent.height; verticalAlignment: Text.AlignVCenter; text: "]"; font.family: Theme.fonts.serif; font.pixelSize: 16; color: module.colors[1] }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Session"
+                }
+                MouseArea {
+                    id: mouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: event => {
+                        if (module.modelData === "volume" && event.button === Qt.RightButton) bar.state.setVolume("mute");
+                        else bar.state.togglePopup(module.menuId, bar.screen ? bar.screen.name : "");
+                    }
+                    onWheel: event => {
+                        if (module.modelData === "volume") bar.state.setVolume(event.angleDelta.y > 0 ? "up" : "down");
+                        else if (module.modelData === "brightness") bar.state.setBrightness(event.angleDelta.y > 0 ? "up" : "down");
+                    }
+                }
             }
-        }
-        Module {
-            visible: !!bar.state.telemetry.battery
-            text: {
-                const battery = bar.state.telemetry.battery;
-                if (!battery) return "";
-                // Same suffixes as Waybar's format-charging/-discharging/-plugged.
-                const suffix = {Charging: "chg", Discharging: "dis", "Not charging": "ac"}[battery.status] || "";
-                return "[b:" + battery.percentage + "%" + suffix + "]";
-            }
-            MouseArea { anchors.fill: parent; onClicked: bar.state.togglePopup("controls") }
-        }
-        Module {
-            text: {
-                const network = bar.state.telemetry.network;
-                return !network || network.kind === "disconnected" ? "[w:dis]" : network.kind === "ethernet" ? "[w:eth]" : "[w:" + network.dbm + "dBm]";
-            }
-            MouseArea { anchors.fill: parent; onClicked: { bar.state.togglePopup("controls"); bar.state.refreshConnections(); } }
-        }
-        Module {
-            text: "[" + Qt.formatDateTime(clock.date, "yyyy-MM-dd") + " W" + bar.state.isoWeek(clock.date) + "-" + (clock.date.getDay() || 7) + " " + Qt.formatDateTime(clock.date, "HH:mm:ss") + "]"
-            MouseArea { anchors.fill: parent; onClicked: bar.state.togglePopup("notifications") }
         }
     }
 }

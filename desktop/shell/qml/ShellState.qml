@@ -10,6 +10,26 @@ Scope {
     property var workspaces: []
     property string focusedOutput: ""
     property string popup: ""
+    // Output and horizontal centre (in screen pixels) of the open module.
+    property string popupScreen: ""
+    property real popupCenter: 0
+    readonly property var menuIds: ["cpu", "memory", "brightness", "volume", "bluetooth", "battery", "network", "clock", "power"]
+    readonly property bool menuOpen: menuIds.indexOf(popup) >= 0
+    // FLATWORK_SHELL_PREVIEW_MENU=network:password opens that menu in that
+    // state; FLATWORK_SHELL_PREVIEW_STATES=battery:low,cpu:hot sets more.
+    readonly property string previewMenu: preview ? (Quickshell.env("FLATWORK_SHELL_PREVIEW_MENU") || "").split(":")[0] : ""
+    readonly property var previewVariants: {
+        if (!preview) return ({});
+        const result = {};
+        const entries = (Quickshell.env("FLATWORK_SHELL_PREVIEW_STATES") || "").split(",").concat([Quickshell.env("FLATWORK_SHELL_PREVIEW_MENU") || ""]);
+        for (const entry of entries) {
+            const [id, variant] = entry.trim().split(":");
+            if (id) result[id] = variant || "default";
+        }
+        return result;
+    }
+    // Processor and memory details, streamed only while their menu is open.
+    property var details: null
     property string launcherMode: "drun"
     property string error: ""
     property bool doNotDisturb: false
@@ -28,7 +48,13 @@ Scope {
 
     PwObjectTracker { objects: state.sink ? [state.sink] : [] }
     function showOsd(kind) { osdKind = kind; osdVisible = true; osdTimer.restart(); }
-    function togglePopup(name) { error = ""; popup = popup === name ? "" : name; }
+    function togglePopup(name, screenName) {
+        error = "";
+        const output = screenName || focusedOutput || (Quickshell.screens[0] ? Quickshell.screens[0].name : "");
+        if (popup === name && popupScreen === output) { popup = ""; return; }
+        popupScreen = output;
+        popup = name;
+    }
     function launcher(mode) { launcherMode = mode; togglePopup("launcher"); }
     function closePopup() { popup = ""; error = ""; }
     function setVolume(change) {
@@ -63,7 +89,7 @@ Scope {
     function focusWorkspace(output, index) { if (!preview) Quickshell.execDetached([Theme.helper, "focus", output, String(index)]); }
     function refreshConnections() { if (!preview && !connections.running) connections.running = true; }
     function remember(notification) {
-        history = [{summary: notification.summary, body: notification.body, appName: notification.appName}].concat(history).slice(0, 50);
+        history = [{summary: notification.summary, body: notification.body, appName: notification.appName, time: Date.now()}].concat(history).slice(0, 50);
     }
     function escapeHtml(text) { return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     function isoWeek(date) {
@@ -108,6 +134,14 @@ Scope {
         onExited: if (!state.preview) metricsRetry.restart()
     }
     Timer { id: metricsRetry; interval: 3000; onTriggered: metrics.running = true }
+    Process {
+        id: detailStream
+        running: !state.preview && (state.popup === "cpu" || state.popup === "memory")
+        command: [Theme.helper, "details"]
+        stdout: SplitParser { onRead: data => {
+            try { state.details = JSON.parse(data); } catch (error) { console.warn("Invalid details:", String(error)); }
+        } }
+    }
     Process {
         id: niriEvents
         running: !state.preview
@@ -160,15 +194,19 @@ Scope {
         function launcher(mode: string): void { state.launcher(mode); }
         function volume(direction: string): void { state.setVolume(direction); }
         function brightness(direction: string): void { state.setBrightness(direction); }
-        function controls(): void { state.togglePopup("controls"); }
-        function notifications(): void { state.togglePopup("notifications"); }
+        function menu(name: string): void { state.togglePopup(name); }
+        function controls(): void { state.togglePopup("network"); }
+        function notifications(): void { state.togglePopup("clock"); }
         function lock(): void { state.lock(); }
         function close(): void { state.closePopup(); }
     }
     Component.onCompleted: {
         if (preview) {
-            telemetry = {memory: {used: 6.8, total: 15}, temperature: 49, brightness: 100,
-                battery: {percentage: 95, status: "Full"}, network: {kind: "wifi", dbm: -59}};
+            telemetry = {memory: {used: 3.8, total: 15, available: 10.9, cache: 5.1, swapTotal: 8, swapUsed: 0}, temperature: 47, brightness: 75,
+                battery: {percentage: 69, status: "Discharging"}, network: {kind: "wifi", dbm: -55, connectivity: "full"}};
+            popupScreen = Quickshell.screens[0] ? Quickshell.screens[0].name : "";
+            const menuPreview = (Quickshell.env("FLATWORK_SHELL_PREVIEW_MENU") || "").split(":")[0];
+            if (menuPreview) popup = menuPreview;
             workspaces = [1, 2, 3, 4].map(i => ({id: i, idx: i, output: "preview", is_active: i === 2}));
             focusedOutput = "preview";
             if (Quickshell.env("FLATWORK_SHELL_PREVIEW_LAUNCHER") === "1") popup = "launcher";

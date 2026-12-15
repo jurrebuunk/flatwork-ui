@@ -3,7 +3,7 @@
 let
   helper = pkgs.writeShellApplication {
     name = "flatwork-shell-helper";
-    runtimeInputs = [ pkgs.brightnessctl pkgs.networkmanager pkgs.niri ];
+    runtimeInputs = [ pkgs.brightnessctl pkgs.networkmanager pkgs.niri pkgs.bluez pkgs.power-profiles-daemon ];
     text = ''exec ${pkgs.python3}/bin/python3 ${./backend.py} "$@"'';
   };
   lock = pkgs.writeShellApplication {
@@ -50,6 +50,9 @@ let
       readonly property var launcherOrder: ${builtins.toJSON launcherOrder}
       readonly property string helper: "${helper}/bin/flatwork-shell-helper"
       readonly property string lockCommand: "${lock}/bin/flatwork-lock"
+      readonly property string nightLight: "${pkgs.gammastep}/bin/gammastep"
+      readonly property string terminal: "${pkgs.alacritty}/bin/alacritty"
+      readonly property string btop: "${pkgs.btop}/bin/btop"
     }
   '';
   shellConfig = pkgs.runCommand "flatwork-quickshell-config" { } ''
@@ -65,7 +68,7 @@ let
   '';
   shell = pkgs.writeShellApplication {
     name = "flatwork-shell";
-    runtimeInputs = [ pkgs.quickshell pkgs.niri pkgs.systemd pkgs.networkmanagerapplet pkgs.blueman ];
+    runtimeInputs = [ pkgs.quickshell pkgs.niri pkgs.systemd pkgs.networkmanagerapplet pkgs.xdg-utils ];
     text = ''
       export QT_QPA_PLATFORM=wayland
       export QT_QUICK_CONTROLS_STYLE=Basic

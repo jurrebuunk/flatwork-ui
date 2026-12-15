@@ -48,6 +48,9 @@ in
     security.pam.services.gtklock.enableGnomeKeyring = true;
     services.gnome.gnome-keyring.enable = true;
     services.upower.enable = true;
+    # The battery menu's [saver] [balanced] [performance] switch. TLP manages
+    # power on its own and conflicts with power-profiles-daemon.
+    services.power-profiles-daemon.enable = lib.mkDefault (!config.services.tlp.enable);
     # The shell is the only desktop UI; don't launch XDG applets before locking.
     services.xserver.desktopManager.runXdgAutostartIfNone = false;
     services.udev.packages = [ pkgs.brightnessctl ];

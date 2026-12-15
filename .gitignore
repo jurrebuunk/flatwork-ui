@@ -3,3 +3,4 @@ dist/
 result
 result-*
 *.tgz
+__pycache__/
