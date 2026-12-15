@@ -46,6 +46,8 @@ let
       readonly property int barHeight: ${toString theme.layout.bar.height}
       // Share of the screen width the top and bottom bars span, centered.
       readonly property real barWidth: 0.6
+      // niri's window gap; niri.nix adds a -3px strut to it at the screen edges.
+      readonly property int windowGap: ${toString theme.layout.panel.gap}
       readonly property int panelWidth: ${toString theme.layout.panel.width}
       readonly property var launcherOrder: ${builtins.toJSON launcherOrder}
       readonly property string helper: "${helper}/bin/flatwork-shell-helper"
