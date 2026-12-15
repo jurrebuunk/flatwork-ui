@@ -52,7 +52,7 @@ let
       readonly property string lockCommand: "${lock}/bin/flatwork-lock"
       readonly property string nightLight: "${pkgs.gammastep}/bin/gammastep"
       readonly property string terminal: "${pkgs.alacritty}/bin/alacritty"
-      readonly property string btop: "${pkgs.btop}/bin/btop"
+      readonly property string htop: "${pkgs.htop}/bin/htop"
     }
   '';
   shellConfig = pkgs.runCommand "flatwork-quickshell-config" { } ''

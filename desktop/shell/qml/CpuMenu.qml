@@ -43,13 +43,13 @@ Menu {
             if (i + 1 < c.cores.length) cells.push("~", meter + (i + 1) + T.meter(c.cores[i + 1] / 100, 8) + " " + T.pad(c.cores[i + 1], 3) + "%");
             rows.push(T.row(cells));
         }
-        rows.push(T.row(["m:top", "~", T.btn("[btop…]", openBtop)], {sep: true}));
+        rows.push(T.row(["m:top", "~", T.btn("[htop…]", openHtop)], {sep: true}));
         for (const p of c.top) rows.push(T.row([T.text(p.name, "", true), "~", "[" + p.cpu + "%]"]));
         return rows;
     }
 
-    function openBtop() {
+    function openHtop() {
         state.closePopup();
-        if (!variant && !state.preview) Quickshell.execDetached([Theme.terminal, "-e", Theme.btop]);
+        if (!variant && !state.preview) Quickshell.execDetached([Theme.terminal, "-e", Theme.htop]);
     }
 }
