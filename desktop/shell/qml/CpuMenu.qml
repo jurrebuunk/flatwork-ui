@@ -34,7 +34,8 @@ Menu {
         const rows = [T.row(head)];
         const avg = c && c.loadavg ? "[avg:" + c.loadavg.map(x => x.toFixed(2)).join(" ") + "]" : "[avg:—]";
         const up = c && c.uptime ? ["~", "m:[up:" + T.duration(c.uptime / 60) + "]"] : [];
-        rows.push(T.row([level === "error" ? "e:[throttling]" : (level === "warn" ? "w:" : "") + "[temp:" + (d.temperature === null ? "—" : d.temperature + "°C") + "]", avg].concat(up)));
+        // The temperature is already in the first row's [c:] readout.
+        rows.push(T.row((level === "error" ? ["e:[throttling]"] : []).concat([avg]).concat(up)));
         if (!c) { rows.push(T.row(["m:measuring…"], {sep: true})); return rows; }
         rows.push(T.row(["m:cores"], {sep: true}));
         const meter = tone === "a" ? "M:" : "M" + tone + ":";
