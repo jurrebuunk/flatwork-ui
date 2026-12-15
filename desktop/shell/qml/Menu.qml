@@ -39,10 +39,9 @@ PanelWindow {
     screen: Quickshell.screens.find(s => s.name === state.popupScreen) || Quickshell.screens[0]
     anchors { left: true; bottom: true }
     exclusionMode: ExclusionMode.Ignore
-    // Same spacing as windows: their border sits (gap - 3)px above the bar's
-    // zone and the bar's line is 3px inside it. The menu's line is 3px inside
-    // its own frame, so the frame dips into the bar's dark top edge.
-    margins.bottom: Theme.barHeight + (Theme.windowGap - 3) - 3
+    // Same spacing as windows: on screen a window's dark 3px frame ends
+    // (gap + 1)px above the bar, with wallpaper showing in between.
+    margins.bottom: Theme.barHeight + Theme.windowGap + 1
     margins.left: {
         const width = screen ? screen.width : menuWidth;
         return Math.round(Math.max(0, Math.min(width - menuWidth, state.popupCenter - menuWidth / 2)));
