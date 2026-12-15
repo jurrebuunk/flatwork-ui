@@ -59,7 +59,7 @@ Scope {
                         anchors { fill: parent; margins: 3 }
                         color: "transparent"
                         border.width: 1
-                        border.color: toast.modelData.urgency === NotificationUrgency.Critical ? Theme.colors.error : Theme.colors.accent
+                        border.color: toast.modelData.urgency === NotificationUrgency.Critical ? Theme.colors.error : Theme.colors.border
                     }
                     HoverHandler { id: toastHover }
                     // Mako defaults: left click invokes the default action, right click dismisses.
@@ -138,7 +138,7 @@ Scope {
                 width: list.width
                 height: 88
                 color: Theme.colors.background
-                Rectangle { anchors { fill: parent; margins: 3 } color: "transparent"; border.width: 1; border.color: Theme.colors.accent }
+                Rectangle { anchors { fill: parent; margins: 3 } color: "transparent"; border.width: 1; border.color: Theme.colors.border }
                 RowLayout {
                     anchors { fill: parent; margins: 12 }
                     spacing: 12

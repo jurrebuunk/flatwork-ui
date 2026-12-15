@@ -67,9 +67,9 @@ PanelWindow {
         color: Theme.colors.text
     }
 
-    Rectangle { x: 3; y: parent.height - 4; width: parent.width - 6; height: 1; color: Theme.colors.accent }
-    Rectangle { x: 3; y: 0; width: 1; height: parent.height - 3; color: Theme.colors.accent }
-    Rectangle { x: parent.width - 4; y: 0; width: 1; height: parent.height - 3; color: Theme.colors.accent }
+    Rectangle { x: 3; y: parent.height - 4; width: parent.width - 6; height: 1; color: Theme.colors.border }
+    Rectangle { x: 3; y: 0; width: 1; height: parent.height - 3; color: Theme.colors.border }
+    Rectangle { x: parent.width - 4; y: 0; width: 1; height: parent.height - 3; color: Theme.colors.border }
 
     Label {
         id: prompt

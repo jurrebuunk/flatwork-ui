@@ -58,6 +58,7 @@ PanelWindow {
 
     ShellFrame {
         anchors.fill: parent
+        lineColor: Theme.colors.accent
         FocusScope {
             id: scope
             anchors.fill: parent
