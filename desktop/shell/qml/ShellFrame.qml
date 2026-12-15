@@ -3,7 +3,7 @@ import QtQuick
 Rectangle {
     id: frame
     default property alias contents: slot.data
-    property color lineColor: Theme.colors.border
+    property color lineColor: Theme.colors.accent
     color: Theme.colors.background
     Rectangle {
         anchors.fill: parent

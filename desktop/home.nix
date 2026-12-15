@@ -81,7 +81,7 @@ in
       }
       #window-box {
         background: ${c.background};
-        border: 1px solid ${c.border};
+        border: none;
         border-radius: 0;
         padding: 24px;
       }

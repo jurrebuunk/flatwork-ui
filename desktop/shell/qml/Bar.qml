@@ -46,9 +46,9 @@ PanelWindow {
         value: bar.openModule ? bar.sideMargin + rightRow.x + bar.openModule.x + bar.openModule.width / 2 : 0
     }
 
-    Rectangle { x: 3; y: 3; width: parent.width - 6; height: 1; color: Theme.colors.border }
-    Rectangle { x: 3; y: 3; width: 1; height: parent.height - 3; color: Theme.colors.border }
-    Rectangle { x: parent.width - 4; y: 3; width: 1; height: parent.height - 3; color: Theme.colors.border }
+    Rectangle { x: 3; y: 3; width: parent.width - 6; height: 1; color: Theme.colors.accent }
+    Rectangle { x: 3; y: 3; width: 1; height: parent.height - 3; color: Theme.colors.accent }
+    Rectangle { x: parent.width - 4; y: 3; width: 1; height: parent.height - 3; color: Theme.colors.accent }
 
     Row {
         x: bar.inset; y: bar.inset
