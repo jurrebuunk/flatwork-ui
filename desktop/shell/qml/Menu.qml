@@ -14,7 +14,7 @@ PanelWindow {
     property int menuWidth: 300
     property var rows: []
     property string barText: ""
-    // normal | warn | error | hidden
+    // normal | warn | good | error | hidden
     property string barLook: "normal"
     // Preview variant from FLATWORK_SHELL_PREVIEW_MENU / _STATES; "" when live.
     readonly property string variant: state.previewVariants[menuId] || ""
@@ -28,11 +28,11 @@ PanelWindow {
     readonly property var palette: ({
         text: Theme.colors.text, muted: Theme.colors.textMuted, faint: Theme.colors.textFaint,
         accent: Theme.colors.accent, focus: Theme.colors.accentBright, hover: Theme.colors.surfaceAlt,
-        warn: Theme.colors.warning, errorText: "#d88a8a", inputFill: "#141212", inputText: "#ece9e9",
+        warn: Theme.colors.warning, good: Theme.colors.success, errorText: "#d88a8a", inputFill: "#141212", inputText: "#ece9e9",
         line: Theme.colors.border, background: Theme.colors.background
     })
     function toneColor(tone) {
-        return tone === "a" ? palette.accent : tone === "m" ? palette.muted : tone === "e" ? palette.errorText : tone === "w" ? palette.warn : palette.text;
+        return tone === "a" ? palette.accent : tone === "m" ? palette.muted : tone === "e" ? palette.errorText : tone === "w" ? palette.warn : tone === "g" ? palette.good : palette.text;
     }
 
     visible: open

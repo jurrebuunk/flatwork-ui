@@ -58,7 +58,7 @@ Menu {
 
     readonly property string suffix: ({Charging: "chg", Discharging: "dis", Full: "ac", "Not charging": "ac"})[d.b.status] || ""
     barText: d.mode === "no-battery" ? "[b:—]" : "[b:" + d.b.percentage + "%" + suffix + "]"
-    barLook: d.mode === "no-battery" ? "hidden" : d.mode === "critical" ? "error" : d.mode === "low" ? "warn" : "normal"
+    barLook: d.mode === "no-battery" ? "hidden" : d.mode === "critical" ? "error" : d.mode === "low" ? "warn" : d.mode === "charging" ? "good" : "normal"
 
     rows: {
         const b = d.b, m = d.mode, rows = [];
@@ -67,7 +67,7 @@ Menu {
                 .map(p => T.btn(p[1], () => setProfile(p[0]), {on: d.profile === p[0]})))
             : ["m:mode", "m:[unavailable]"], {sep: true});
         if (m === "no-battery") return [T.row(["m:[b:—]", "m:no battery"]), modeRow];
-        const tone = m === "critical" ? "e" : m === "low" ? "w" : "a";
+        const tone = m === "critical" ? "e" : m === "low" ? "w" : m === "charging" ? "g" : "a";
         rows.push(T.row([tone + ":" + barText, "M" + tone + ":" + T.meter(b.percentage / 100, 20)]));
         const left = "[left:" + T.duration(b.minutes) + "]";
         if (m === "charging") rows.push(T.row(["[state:charging]", "[full in:" + T.duration(b.minutes) + "]"]));

@@ -1,8 +1,8 @@
 .pragma library
 // Menu rows are lists of tokens, written like the design's VARIANTS tables:
 // a string token may start with a prefix that sets its look —
-//   a: accent  m: muted  e: error  w: warning
-//   M: Ma: Mm: Mw: Me:  IBM Plex Mono 13px meters (with a colour)
+//   a: accent  m: muted  e: error  w: warning  g: good (charging)
+//   M: Ma: Mm: Mw: Me: Mg:  IBM Plex Mono 13px meters (with a colour)
 //   L:  64px muted field label
 //   C: Ct: Cm: Cw: Ch: Cs:  calendar cells (day, today, other month,
 //                           current week, weekday header, week number)
@@ -10,7 +10,7 @@
 // system (network names, notification text) are objects, so a name such as
 // "m:foo" is never parsed as a prefix.
 
-var PREFIX = /^(Ma|Mm|Mw|Me|Ct|Cm|Cw|Ch|Cs|a|m|e|w|M|L|C):/;
+var PREFIX = /^(Ma|Mm|Mw|Me|Mg|Ct|Cm|Cw|Ch|Cs|a|m|e|w|g|M|L|C):/;
 
 function parse(token) {
     if (typeof token !== "string") return token;
@@ -18,7 +18,7 @@ function parse(token) {
     var match = token.match(PREFIX);
     var k = match ? match[1] : "";
     var t = { kind: "span", text: match ? token.slice(match[0].length) : token, tone: "" };
-    if ("amew".indexOf(k) >= 0 && k.length === 1) t.tone = k;
+    if ("amewg".indexOf(k) >= 0 && k.length === 1) t.tone = k;
     if (k[0] === "M") { t.mono = true; t.tone = k.length > 1 ? k[1] : ""; }
     if (k === "L") { t.label = true; t.tone = "m"; }
     if (k[0] === "C") t.cal = k.length > 1 ? k[1] : "d";

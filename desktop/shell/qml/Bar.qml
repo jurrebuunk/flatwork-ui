@@ -29,6 +29,7 @@ PanelWindow {
         hover: [Theme.colors.surfaceAlt, Theme.colors.text],
         open: [Theme.colors.accent, Theme.colors.background],
         warn: ["transparent", Theme.colors.warning],
+        good: ["transparent", Theme.colors.success],
         error: [Theme.colors.error, Theme.colors.background]
     })
 
@@ -119,7 +120,7 @@ PanelWindow {
                     if ((modelData === "cpu" || modelData === "memory") && bar.compact) return "hidden";
                     return menu ? menu.barLook : "hidden";
                 }
-                readonly property var colors: bar.looks[isOpen ? "open" : look === "error" ? "error" : mouse.containsMouse ? "hover" : look === "warn" ? "warn" : "normal"]
+                readonly property var colors: bar.looks[isOpen ? "open" : look === "error" ? "error" : mouse.containsMouse ? "hover" : look === "warn" ? "warn" : look === "good" ? "good" : "normal"]
                 visible: look !== "hidden"
                 width: visible ? (modelData === "power" ? powerLabel.implicitWidth : label.implicitWidth) + 6 : 0
                 height: bar.contentHeight
@@ -135,7 +136,8 @@ PanelWindow {
                     font.family: Theme.fonts.serif
                     font.pixelSize: 16
                     font.features: ({ "tnum": 1 })
-                    color: module.colors[1] === Theme.colors.text && module.look === "warn" ? Theme.colors.warning : module.colors[1]
+                    color: module.colors[1] === Theme.colors.text && module.look === "warn" ? Theme.colors.warning
+                        : module.colors[1] === Theme.colors.text && module.look === "good" ? Theme.colors.success : module.colors[1]
                 }
                 Row {
                     id: powerLabel
