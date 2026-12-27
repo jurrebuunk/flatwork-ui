@@ -7,7 +7,8 @@ interface face, gentle radii and a light mode.
 
 Values live in [`tokens.json`](./tokens.json); the CSS is in
 [`components/`](./components); the React components in `packages/react`
-render that CSS's markup.
+render that CSS's markup. Screenshots of every component are in
+[`docs/flatwork-saas.md`](../../docs/flatwork-saas.md).
 
 ## Principles
 

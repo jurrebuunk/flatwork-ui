@@ -29,6 +29,8 @@ themes/<name>/
 
 Adding a folder is enough: the flake picks it up as `lib.themes.<name>` and `packages.<system>.theme-<name>`, and the React package builds a stylesheet for every theme with a `tokens.json`. Web themes are built by [`scripts/build-theme-css.mjs`](./scripts/build-theme-css.mjs) for both Nix and npm, so the two ship identical CSS. `nix flake check` fails when a theme has no `DESIGN.md`, no target at all, or a `tokens.json` without `components/index.css`. Selecting a theme without desktop support for the desktop fails with an error naming the themes that have it.
 
+Screenshots of every `flatwork-saas` component, sheet by sheet, are on the [component library page](./docs/flatwork-saas.md).
+
 Component libraries share one contract: `fw-` prefixed classes, `--fw-*` variables, a `.fw` root with `data-theme="dark|light|system"`. A new theme that implements those classes works with the React components unchanged.
 
 The visual direction of the desktop theme is documented in [`themes/hue-gradient-design/DESIGN.md`](./themes/hue-gradient-design/DESIGN.md): flat surfaces, no rounded corners, 1px structural borders, STIX Two Text for human/interface language, IBM Plex Mono for technical language, muted colors, and a restrained workstation feel. Desktop tokens are described in [`docs/theme-schema.md`](./docs/theme-schema.md).
